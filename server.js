@@ -1,12 +1,19 @@
-// ARQUIVO: server.js (COMPLETO E CORRIGIDO)
+// ARQUIVO: server.js (COMPLETO E CORRIGIDO - serve o front-end na rota /)
 
 import 'dotenv/config'; 
 import express from 'express';
 import cors from 'cors';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import { GoogleGenAI } from "@google/genai";
 // Usar 'sqlite' para Promises com sqlite3
 import sqlite3 from 'sqlite3';
 import { open } from 'sqlite'; 
+
+// Como o projeto usa ES Modules ("type": "module" no package.json),
+// __dirname nao existe por padrao: ele precisa ser reconstruido assim.
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -292,6 +299,37 @@ app.post('/api/corrigir-redacao', async (req, res) => {
     }
 });
 
+
+// -----------------------------------------------------------
+// FRONT-END (arquivos na raiz do repositorio, sem pasta public/)
+// -----------------------------------------------------------
+// O index.html, as demais paginas, os CSS, o script.js e a imagem
+// ficam na raiz do projeto, junto do server.js. Por isso NAO usamos
+// express.static(__dirname): isso exporia tambem server.js,
+// package.json e o banco redacoes.db para download publico.
+// Em vez disso, servimos apenas os arquivos do front-end, um a um.
+const arquivosFrontend = [
+    'index.html',
+    'dashboard.html',
+    'redacao.html',
+    'style.css',
+    'dashboard.css',
+    'redacao.css',
+    'script.js',
+    'estudante-escrevendo.jpg'
+];
+
+// Rota raiz: abre a landing page
+app.get('/', (req, res) => {
+    res.sendFile(path.join(__dirname, 'index.html'));
+});
+
+// Demais arquivos do front-end (paginas, estilos, script e imagem)
+for (const arquivo of arquivosFrontend) {
+    app.get(`/${arquivo}`, (req, res) => {
+        res.sendFile(path.join(__dirname, arquivo));
+    });
+}
 
 // Inicia o servidor Express
 app.listen(port, () => {
